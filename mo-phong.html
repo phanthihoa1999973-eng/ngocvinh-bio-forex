@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mô phỏng Trailing Stop — Ngọc Vinh • TST</title>
+  <meta name="description" content="Tập đặt lệnh và Trailing Stop trên biểu đồ vàng giả lập bằng tiền ảo.">
+  <meta name="theme-color" content="#080c14">
+  <link rel="icon" href="images/avatar.jpg">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="extra.css">
+</head>
+<body data-page="sim">
+  <div id="site-header"></div>
+
+  <header class="course-hero">
+    <div class="wrap">
+      <div class="crumbs"><a href="index.html">Trang chủ</a> / Mô phỏng</div>
+      <h1>Phòng mô phỏng <span class="gold">Trailing Stop</span></h1>
+      <p>Tiền ảo, giá <strong>giả lập</strong> (không phải giá vàng thật). Mục đích là để bạn thấy điểm cắt lỗ bám theo giá như thế nào, lúc nào có lợi và lúc nào không.</p>
+    </div>
+  </header>
+
+  <main class="wrap sim-layout">
+    <div class="stack">
+      <div class="panel">
+        <div class="live">
+          <div><small>Giá giả lập</small><b id="v-price">—</b></div>
+          <div><small>Lãi/lỗ đang mở</small><b id="v-pl">—</b></div>
+          <div><small>Cắt lỗ hiện tại</small><b id="v-sl">—</b></div>
+          <div><small>Số dư ảo</small><b id="v-bal">—</b></div>
+        </div>
+        <div class="chart-box"><canvas id="chart" aria-label="Biểu đồ nến giả lập"></canvas></div>
+        <div class="sim-bar">
+          <button type="button" class="sbtn" id="b-play">▶ Chạy giá</button>
+          <button type="button" class="sbtn" id="b-step">+1 nến</button>
+          <select id="s-speed" aria-label="Tốc độ"><option value="1">Chậm</option><option value="3" selected>Vừa</option><option value="8">Nhanh</option></select>
+          <select id="s-scenario" aria-label="Kịch bản giá">
+            <option value="reverse">Tăng rồi quay đầu</option>
+            <option value="down">Xu hướng giảm</option>
+            <option value="range">Đi ngang, nhiễu</option>
+            <option value="random">Ngẫu nhiên</option>
+          </select>
+          <button type="button" class="sbtn" id="b-new">Biểu đồ mới</button>
+        </div>
+        <div class="note-box" id="msg" role="status">Chọn thông số bên cạnh, bấm BUY hoặc SELL, rồi bấm “Chạy giá”.</div>
+      </div>
+
+      <div class="panel">
+        <h3>Kết quả tập luyện</h3>
+        <div class="live">
+          <div><small>Số lệnh</small><b id="t-count">0</b></div>
+          <div><small>Thắng / Thua</small><b id="t-wl">0 / 0</b></div>
+          <div><small>Tổng lãi/lỗ</small><b id="t-sum">$0.00</b></div>
+          <div><small>Sụt giảm lớn nhất</small><b id="t-dd">$0.00</b></div>
+        </div>
+        <div class="hist"><table>
+          <thead><tr><th>Lệnh</th><th>Giá vào</th><th>Giá đóng</th><th>Lý do</th><th>Lãi/lỗ</th></tr></thead>
+          <tbody id="t-body"><tr><td colspan="5">Chưa có lệnh nào.</td></tr></tbody>
+        </table></div>
+        <div class="sim-bar"><button type="button" class="sbtn" id="b-reset">Xóa kết quả, về $1.000</button></div>
+      </div>
+    </div>
+
+    <div class="stack">
+      <div class="panel">
+        <h3>Đặt lệnh</h3>
+        <div class="fields">
+          <label class="field">Khối lượng (lot)<input id="i-lot" type="number" min="0.01" step="0.01" value="0.01" inputmode="decimal"></label>
+          <label class="field">Vốn ảo ban đầu<input value="$1.000" disabled></label>
+          <label class="field">Cắt lỗ cách (giá)<input id="i-sl" type="number" min="0.5" step="0.5" value="5" inputmode="decimal"></label>
+          <label class="field">Chốt lời cách (0 = không)<input id="i-tp" type="number" min="0" step="0.5" value="0" inputmode="decimal"></label>
+        </div>
+        <label class="switch"><input id="i-trail" type="checkbox" checked> Bật Trailing Stop</label>
+        <div class="fields" id="trail-fields">
+          <label class="field">Bắt đầu khi lãi (giá)<input id="i-start" type="number" min="0" step="0.5" value="4" inputmode="decimal"></label>
+          <label class="field">Giữ khoảng cách (giá)<input id="i-dist" type="number" min="0.5" step="0.5" value="3" inputmode="decimal"></label>
+          <label class="field">Mỗi bước dời (giá)<input id="i-step" type="number" min="0" step="0.1" value="0.5" inputmode="decimal"></label>
+        </div>
+        <div class="order-row">
+          <button type="button" class="sbtn buy" id="b-buy">BUY · Mua</button>
+          <button type="button" class="sbtn sell" id="b-sell">SELL · Bán</button>
+        </div>
+        <div class="sim-bar"><button type="button" class="sbtn" id="b-close" style="width:100%" disabled>Đóng lệnh ngay</button></div>
+      </div>
+
+      <div class="panel">
+        <h3>Trailing Stop hoạt động thế nào?</h3>
+        <ol class="how">
+          <li>Vào lệnh, cắt lỗ nằm cách giá vào đúng khoảng bạn đặt.</li>
+          <li>Khi lãi đạt mức “Bắt đầu”, điểm cắt lỗ được dời theo sau giá, cách một “Khoảng cách”.</li>
+          <li>Giá đi tiếp thì cắt lỗ đi theo từng “Bước”.</li>
+          <li>Giá quay đầu thì cắt lỗ <b>đứng yên</b>, chạm vào là đóng lệnh.</li>
+        </ol>
+      </div>
+
+      <div class="panel">
+        <h3>Tính lot vàng theo rủi ro</h3>
+        <div class="fields">
+          <label class="field">Vốn (USD)<input id="k-bal" type="number" value="1000" min="0" inputmode="decimal"></label>
+          <label class="field">Rủi ro mỗi lệnh (%)<input id="k-risk" type="number" value="1" min="0" step="0.1" inputmode="decimal"></label>
+          <label class="field">Cắt lỗ cách (giá)<input id="k-sl" type="number" value="5" min="0" step="0.5" inputmode="decimal"></label>
+        </div>
+        <p class="out" id="k-out"></p>
+      </div>
+
+      <div class="panel">
+        <ul class="how">
+          <li>Quy ước mô phỏng: 1 lot = 100 ounce, giá đi 1 USD là lãi/lỗ 100 USD mỗi lot.</li>
+          <li>Chưa tính spread, phí và trượt giá. Giao dịch thật có thể khớp xấu hơn.</li>
+          <li>Kết quả ở đây không dự báo kết quả giao dịch thật.</li>
+        </ul>
+      </div>
+    </div>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+  <script src="sim.js"></script>
+</body>
+</html>
